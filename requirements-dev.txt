@@ -1,0 +1,4 @@
+# Light dev/CI deps only. No torch, NeMo or GPU libraries.
+numpy>=1.24
+pytest>=8
+mypy>=1.10

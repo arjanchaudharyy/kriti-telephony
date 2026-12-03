@@ -19,11 +19,14 @@ A hypothesis file is a JSON list: [{"seg": "seg_0000.wav", "text": "..."}, ...]
 No GPU or model required; this scores committed per-segment outputs directly.
 """
 import argparse, json, os, sys
+from typing import Any, Callable, Dict, List, Sequence
+
+Normalizer = Callable[[str], str]
 
 MAX_WORDS_PER_SEC = 6.0
 
 
-def load_normalizer(nc_repo):
+def load_normalizer(nc_repo: str) -> Normalizer:
     asr_dir = os.path.join(nc_repo, "asr")
     if not os.path.isdir(asr_dir):
         sys.exit(
@@ -33,13 +36,14 @@ def load_normalizer(nc_repo):
         )
     sys.path.insert(0, asr_dir)
     from nepali_normalize import normalize  # noqa: E402
-    return normalize
+    fn: Normalizer = normalize
+    return fn
 
 
-def load_refs(manifest, normalize):
+def load_refs(manifest: str, normalize: Normalizer) -> List[Dict[str, str]]:
     """Exact port of the official scorer's segment selection."""
-    man = json.load(open(manifest, encoding="utf-8"))
-    segs = []
+    man: Dict[str, Any] = json.load(open(manifest, encoding="utf-8"))
+    segs: List[Dict[str, str]] = []
     for m in man["segments"]:
         if m.get("excluded"):
             continue
@@ -53,7 +57,8 @@ def load_refs(manifest, normalize):
     return segs
 
 
-def wer(ref_words, hyp_words):
+def wer(ref_words: Sequence[str], hyp_words: Sequence[str]) -> int:
+    """Levenshtein distance between two token sequences (words, or characters for CER)."""
     R, H = len(ref_words), len(hyp_words)
     d = list(range(H + 1))
     for i in range(1, R + 1):
@@ -64,7 +69,7 @@ def wer(ref_words, hyp_words):
     return d[H]
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--hyp", required=True, help="hypothesis JSON: [{seg, text}, ...]")
     ap.add_argument("--refs", default=None, help="NepTel references.json (default: ../nepaliconformer/benchmark/references.json)")
@@ -75,7 +80,7 @@ def main():
     refs_path = a.refs or os.path.join(a.nc_repo, "benchmark", "references.json")
     segs = load_refs(refs_path, normalize)
 
-    hyp = {x["seg"]: x["text"] for x in json.load(open(a.hyp))}
+    hyp: Dict[str, str] = {x["seg"]: x["text"] for x in json.load(open(a.hyp))}
 
     tot_err = tot_ref = 0
     for s in segs:
