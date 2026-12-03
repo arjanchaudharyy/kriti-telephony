@@ -1,0 +1,23 @@
+# Tooling config only. The training and eval scripts are run directly; see REPRODUCE.md.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["eval", "train/v2", "tests"]
+addopts = "-ra"
+
+[tool.mypy]
+python_version = "3.10"
+files = ["eval/score.py", "train/v2/patch.py", "tests"]
+mypy_path = "eval:train/v2:tests"
+explicit_package_bases = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+# External modules that CI does not install (NeMo) or that live in another repo
+# (the official NepTel normalizer). Ignore only these.
+[[tool.mypy.overrides]]
+module = ["nemo.*", "nepali_normalize"]
+ignore_missing_imports = true
